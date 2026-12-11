@@ -1,0 +1,11 @@
+# The test tools on top of the runtime lock, for CI and development (requirements-dev.lock, hashed). Regenerate after
+# any change here or in requirements.in:
+#   uv pip compile server/requirements-dev.in --generate-hashes --universal --python-version 3.12 -o server/requirements-dev.lock
+-r requirements.in
+-c requirements.lock
+pytest>=9
+pytest-asyncio>=1.4
+respx>=0.23
+websockets>=15
+# hatchling's editable installs (-e ./common -e ./server, --no-build-isolation).
+editables>=0.5

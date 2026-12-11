@@ -1,0 +1,23 @@
+# Third-party packages of the server and the shared library, for the hashed lock (requirements.lock).
+# The two local packages (common/, server/) are never resolved from an index: the install services put them in with
+# `pip install --no-deps --no-build-isolation` from the clone. tests/test_requirements.py checks this file against
+# both pyproject.toml files. Regenerate the lock after any change here:
+#   uv pip compile server/requirements.in --generate-hashes --universal --python-version 3.12 -o server/requirements.lock
+fastapi>=0.142
+# opentelemetry-api 1.46 changed get_logger and breaks FastAPI 0.165 request telemetry (500 on every request).
+opentelemetry-api<1.46
+uvicorn[standard]>=0.54
+httpx>=0.28
+pydantic>=2.13
+pyyaml>=6.0
+typer>=0.27
+numpy>=2.3
+onnxruntime>=1.22
+PyJWT[crypto]>=2.10
+segno>=1.6
+# ML-DSA signatures (RFC 9964) in the default wheels from 48.0.
+cryptography>=48
+# The local packages' build backend (installed with --no-build-isolation, so it must come from the lock too).
+hatchling>=1.27
+# pip itself: the install services upgrade the venv's bundled pip to this pinned, hashed version.
+pip>=25.3

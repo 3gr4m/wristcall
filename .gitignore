@@ -1,0 +1,14 @@
+.DS_Store
+node_modules/
+.env
+.env.*
+.venv/
+.pytest_cache/
+__pycache__/
+*.egg-info/
+build/
+dist/
+
+# The server operator's own files (secrets via ${VAR}, but still personal)
+wristcall.yaml
+docker-compose.yml
