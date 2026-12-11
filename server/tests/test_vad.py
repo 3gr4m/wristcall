@@ -1,8 +1,13 @@
+import hashlib
+import re
+from pathlib import Path
+
 from conftest import silence, tone
 from wristcall.audio import FRAME_BYTES_IN, split_frames, wav_to_pcm16
 from wristcall.config import VadConfig
 from wristcall.vad import build_vad
 from wristcall.vad.energy import EnergyVad
+from wristcall.vad import silero
 from wristcall.vad.silero import SileroVad
 
 
@@ -14,6 +19,21 @@ def speech_pcm(fixtures_dir) -> bytes:
     pcm, rate = wav_to_pcm16((fixtures_dir / "speech_en_16k.wav").read_bytes())
     assert rate == 16000
     return pcm
+
+
+def test_bundled_model_is_the_recorded_upstream_file():
+    """SILERO_MODEL.md records the upstream version and hash of the bundled model; a swapped file fails here."""
+    vad_dir = Path(silero.__file__).parent
+    recorded = re.search(r"SHA-256 \| `([0-9a-f]{64})`", (vad_dir / "SILERO_MODEL.md").read_text(encoding="utf-8"))
+    assert recorded, "SILERO_MODEL.md has no SHA-256"
+    assert hashlib.sha256((vad_dir / "silero_vad.onnx").read_bytes()).hexdigest() == recorded.group(1)
+
+
+def test_speech_fixture_is_the_documented_synthetic_sample(fixtures_dir):
+    """fixtures/README.md says how the sample was made (macOS text-to-speech) and its hash."""
+    recorded = re.search(r"SHA-256: `([0-9a-f]{64})`", (fixtures_dir / "README.md").read_text(encoding="utf-8"))
+    assert recorded, "fixtures/README.md has no SHA-256"
+    assert hashlib.sha256((fixtures_dir / "speech_en_16k.wav").read_bytes()).hexdigest() == recorded.group(1)
 
 
 def test_energy_vad():
