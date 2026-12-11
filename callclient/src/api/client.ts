@@ -75,6 +75,26 @@ export interface CallRecord {
   finished_at: string | null
 }
 
+/** Where the project's source code is; the server's `source` (its `server.source_url`) replaces it. */
+export const DEFAULT_SOURCE_URL = "https://github.com/3gr4m/wristcall"
+
+/** `GET /v1/health`: the server's version and where its source code is (AGPL-3.0, section 13). */
+export interface About {
+  version: string | null
+  source: string
+}
+
+/** An http(s) URL to link to, or null (anything else, `javascript:` included, is never put in a link). */
+export function safeSourceUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null
+  try {
+    const url = new URL(value)
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null
+  } catch {
+    return null
+  }
+}
+
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
@@ -164,6 +184,16 @@ export class Api {
       throw new ApiError(response.status, text(error.error, "error"), text(error.message), retry)
     }
     return payload
+  }
+
+  /** `GET /v1/health`, no credential. A missing or odd answer falls back to the project's repository. */
+  async about(): Promise<About> {
+    const body = await this.#request("GET", "/v1/health", null)
+    if (!isRecord(body)) return { version: null, source: DEFAULT_SOURCE_URL }
+    return {
+      version: typeof body.version === "string" && body.version !== "" ? body.version : null,
+      source: safeSourceUrl(body.source) ?? DEFAULT_SOURCE_URL,
+    }
   }
 
   /** `POST /v1/pair`. The code is sent as typed (the server normalizes dashes, spaces and case). */

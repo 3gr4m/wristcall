@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState } from "preact/hooks"
-import { Api, ApiError, type AgentDetail, type AgentSummary, type Provider } from "./api/client"
+import { Api, ApiError, DEFAULT_SOURCE_URL, type About, type AgentDetail, type AgentSummary, type Provider } from "./api/client"
 import { browserAudio } from "./call/audio"
 import { CallModel, type CallTarget } from "./models/call"
 import { emptyForm, formFromAgent, inlineAgent, type AgentForm } from "./models/agentForm"
@@ -10,6 +11,7 @@ import { CallScreen } from "./ui/CallScreen"
 import { requestErrorText, isUnauthorized } from "./ui/errors"
 import { Home } from "./ui/Home"
 import { PairScreen, pairErrorText } from "./ui/PairScreen"
+import { SourceFooter } from "./ui/SourceFooter"
 import { Warning } from "./ui/Warning"
 
 type Screen =
@@ -61,6 +63,7 @@ export function App({ initialCode, api = new Api(), canPair = pageCanPair(), onC
   const [homeError, setHomeError] = useState<string | null>(null)
   const [pending, setPending] = useState<PendingCall | null>(null)
   const [call, setCall] = useState<CallModel | null>(null)
+  const [about, setAbout] = useState<About>({ version: null, source: DEFAULT_SOURCE_URL })
   const started = useRef(false)
   // Kept in memory so a tap can start a call at once (the audio context must be made inside the tap).
   const acks = useRef<Record<AckKind, boolean>>({ local: false, server: false })
@@ -166,6 +169,14 @@ export function App({ initialCode, api = new Api(), canPair = pageCanPair(), onC
     })()
   }, [])
 
+  // Nothing secret goes out: the health check takes no credential. Unreachable: the project's repository stays.
+  useEffect(() => {
+    api
+      .about()
+      .then(setAbout)
+      .catch(() => {})
+  }, [])
+
   useEffect(() => onCallActive?.(call !== null), [call])
 
   // The call starts inside the tap, so the audio context can be made and resumed there.
@@ -215,7 +226,13 @@ export function App({ initialCode, api = new Api(), canPair = pageCanPair(), onC
 
   if (screen.name === "boot") return <main class="page narrow"><p role="status">Loading…</p></main>
 
-  if (screen.name === "pair" || token === null) return <PairScreen busy={pairing} notice={notice} blocked={canPair ? null : INSECURE_PAGE} onCode={pairWithCode} onToken={pairWithToken} />
+  if (screen.name === "pair" || token === null)
+    return (
+      <>
+        <PairScreen busy={pairing} notice={notice} blocked={canPair ? null : INSECURE_PAGE} onCode={pairWithCode} onToken={pairWithToken} />
+        <SourceFooter about={about} />
+      </>
+    )
 
   if (screen.name === "editLocal") {
     const existing = screen.agent
@@ -288,6 +305,7 @@ export function App({ initialCode, api = new Api(), canPair = pageCanPair(), onC
             })
         }}
       />
+      <SourceFooter about={about} />
       {pending !== null ? (
         <Warning
           kind={pending.kind}

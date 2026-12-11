@@ -71,6 +71,16 @@ h2 {
   color: var(--muted);
 }
 
+.source-footer {
+  padding-top: 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.source-footer a {
+  color: inherit;
+}
+
 .bar {
   display: flex;
   align-items: center;

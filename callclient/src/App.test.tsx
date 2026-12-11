@@ -10,8 +10,11 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 function apiWith(routes: Record<string, (init: RequestInit) => Response>) {
   const log: string[] = []
   const fetchFn: FetchLike = async (path, init) => {
-    log.push(`${init?.method} ${path}`)
-    const route = routes[`${init?.method} ${path}`]
+    const key = `${init?.method} ${path}`
+    // The footer's health check carries no credential: left out of the log, answered unless a test routes it.
+    if (key === "GET /v1/health" && !routes[key]) return json(200, { status: "ok", protocol: 2, version: "1.0.0", source: "https://github.com/3gr4m/wristcall" })
+    if (key !== "GET /v1/health") log.push(key)
+    const route = routes[key]
     return route ? route(init ?? {}) : json(404, { error: "not_found" })
   }
   return { api: new Api(fetchFn), log }
@@ -71,6 +74,22 @@ describe("App", () => {
     expect(root.querySelector("i")).toBeNull()
     expect(root.textContent).toContain("<i>Helper</i>")
     expect(root.querySelector(".agent-icon.agent-blue")).not.toBeNull()
+  })
+
+  test("the footer links to the server's source code, never to a non-http address", async () => {
+    const health = (source: string) => ({ "GET /v1/health": () => json(200, { status: "ok", protocol: 2, version: "9.9.9", source }) })
+    const fork = apiWith(health("https://git.example.com/me/wristcall-fork"))
+    render(<App initialCode={null} api={fork.api} />, root)
+    await settle(root, () => root.textContent!.includes("wristcall 9.9.9"))
+    const link = root.querySelector("footer a") as HTMLAnchorElement
+    expect(link.getAttribute("href")).toBe("https://git.example.com/me/wristcall-fork")
+    expect(link.textContent).toBe("Source code")
+    render(null, root)
+
+    const evil = apiWith(health("javascript:alert(1)"))
+    render(<App initialCode={null} api={evil.api} />, root)
+    await settle(root, () => root.textContent!.includes("wristcall 9.9.9"))
+    expect((root.querySelector("footer a") as HTMLAnchorElement).getAttribute("href")).toBe("https://github.com/3gr4m/wristcall")
   })
 
   test("a wrong code shows an error and stores nothing", async () => {

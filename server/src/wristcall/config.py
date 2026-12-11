@@ -29,6 +29,7 @@ class ConfigError(Exception):
 _ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _NAME = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,31}$")
+DEFAULT_SOURCE_URL = "https://github.com/3gr4m/wristcall"
 
 
 def _interpolate(value: Any, env: Mapping[str, str]) -> Any:
@@ -134,6 +135,9 @@ class ServerConfig(BaseModel):
     data_dir: Path = Path("/data")
     # The built call client (PWA). None: the server answers only the API.
     web_dir: Path | None = None
+    # Where this server's source code is (AGPL-3.0, section 13): `/v1/health` returns it and the web app links to
+    # it. Running a modified server for others? Point it at your modified source.
+    source_url: str = DEFAULT_SOURCE_URL
 
     @field_validator("public_urls")
     @classmethod
@@ -149,6 +153,15 @@ class ServerConfig(BaseModel):
             if url not in urls:
                 urls.append(url)
         return urls
+
+    @field_validator("source_url")
+    @classmethod
+    def _check_source_url(cls, value: str) -> str:
+        url = value.strip()
+        parts = urlsplit(url)
+        if parts.scheme not in ("https", "http") or not parts.netloc or any(c.isspace() for c in url):
+            raise ValueError("source_url: an http(s) URL")
+        return url
 
     @field_validator("cors_origins")
     @classmethod

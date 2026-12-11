@@ -85,7 +85,7 @@ unreachable the cached keys are used, and with none the token is refused.
 
 | Path | Method | Credential | Answer |
 |---|---|---|---|
-| `/v1/health` | GET | none | `200 {"status":"ok","protocol":2,"version":"1.0.0"}` |
+| `/v1/health` | GET | none | `200 {"status":"ok","protocol":2,"version":"1.0.0","source":"https://github.com/3gr4m/wristcall"}` (`source`: the operator's `server.source_url`) |
 | `/v1/pair` | POST | a pairing code in the body | see [Pairing](#pairing) |
 | `/v1/agents` | GET | any caller | `{"agents":[{"slug","display_name","icon","color","call_type","turn_end"}],"admin":bool}` |
 | `/v1/providers` | GET | any caller | `{"providers":[{"name","kind"}]}` (`kind`: `stt`, `responder`, `tts`, `webhook`) |

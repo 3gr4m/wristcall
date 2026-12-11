@@ -16,6 +16,9 @@ server:
   # client_ip_header: X-Forwarded-For
   # trusted_proxies: [172.16.0.0/12]
   data_dir: /data
+  # Where this server's source code is (AGPL-3.0, section 13): /v1/health returns it and the web app links to it.
+  # If you run a modified server for others, point it at your modified source.
+  source_url: https://github.com/3gr4m/wristcall
 
 access:
   # Fixed tokens, by their SHA-256: `wristcall token new --name <who> [--admin]` prints a token and the line to add.

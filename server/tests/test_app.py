@@ -100,12 +100,20 @@ def wait_done(client, call_id: str, result_token: str) -> dict:
 
 # ---------- REST ----------
 
-def test_health_says_the_protocol_and_version(client):
+def test_health_says_the_protocol_version_and_source(client):
     from wristcall import __version__
 
     r = client.get("/v1/health")
-    assert r.json() == {"status": "ok", "protocol": 2, "version": __version__}
+    assert r.json() == {
+        "status": "ok", "protocol": 2, "version": __version__, "source": "https://github.com/3gr4m/wristcall",
+    }
     assert r.headers["cache-control"] == "no-store"
+
+
+def test_health_points_at_the_operators_source_url():
+    """A modified server offers its own source (AGPL-3.0, section 13): the operator sets `server.source_url`."""
+    for c in make_client(server={"source_url": "https://git.example.com/me/wristcall-fork"}):
+        assert c.get("/v1/health").json()["source"] == "https://git.example.com/me/wristcall-fork"
 
 
 def test_every_response_carries_the_security_headers(client):

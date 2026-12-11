@@ -193,7 +193,13 @@ def create_app(
     @app.get("/v1/health")
     async def health() -> Any:
         return JSONResponse(
-            {"status": "ok", "protocol": protocol.PROTOCOL_VERSION, "version": __version__}, headers=NO_STORE
+            {
+                "status": "ok",
+                "protocol": protocol.PROTOCOL_VERSION,
+                "version": __version__,
+                "source": config.server.source_url,
+            },
+            headers=NO_STORE,
         )
 
     @app.get("/v1/agents")

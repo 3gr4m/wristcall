@@ -79,6 +79,16 @@ def test_bad_cors_origins_are_refused(origin):
         parse_config({"server": {"cors_origins": [origin]}}, {})
 
 
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "ftp://x", "https://", "github.com/3gr4m/wristcall", "https://x/a b"])
+def test_bad_source_urls_are_refused(url):
+    with pytest.raises(ConfigError, match="source_url"):
+        parse_config({"server": {"source_url": url}}, {})
+
+
+def test_source_url_defaults_to_the_project_repository():
+    assert parse_config({}, {}).server.source_url == "https://github.com/3gr4m/wristcall"
+
+
 def test_origins_are_public_urls_then_cors():
     cfg = parse_config({"server": {
         "public_urls": ["https://wc.example.com/sub", "http://localhost:8080"],

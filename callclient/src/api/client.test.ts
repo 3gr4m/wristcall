@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { Api, ApiError, NetworkError, type FetchLike } from "./client"
+import { Api, ApiError, NetworkError, safeSourceUrl, type FetchLike } from "./client"
 
 function respond(status: number, body: unknown): Response {
   return new Response(body === null ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
@@ -75,5 +75,19 @@ describe("Api", () => {
   test("providers keeps only well formed entries", async () => {
     const { api } = setup(() => respond(200, { providers: [{ name: "speaches", kind: "stt" }, { name: "x", kind: "other" }, 3] }))
     expect(await api.providers("t")).toEqual([{ name: "speaches", kind: "stt" }])
+  })
+
+  test("about reads the health check with no credential; an odd source falls back to the repository", async () => {
+    const { api, calls } = setup(() => respond(200, { status: "ok", protocol: 2, version: "1.0.0", source: "https://git.example.com/fork" }))
+    expect(await api.about()).toEqual({ version: "1.0.0", source: "https://git.example.com/fork" })
+    expect(calls[0]!.path).toBe("/v1/health")
+    expect(headersOf(calls[0]!.init).Authorization).toBeUndefined()
+    const odd = setup(() => respond(200, { status: "ok", version: 3, source: "data:text/html,x" }))
+    expect(await odd.api.about()).toEqual({ version: null, source: "https://github.com/3gr4m/wristcall" })
+  })
+
+  test("safeSourceUrl keeps http(s) URLs only", () => {
+    expect(safeSourceUrl("https://github.com/3gr4m/wristcall")).toBe("https://github.com/3gr4m/wristcall")
+    for (const bad of ["javascript:alert(1)", "data:text/html,x", "//evil.example", "", 42, null]) expect(safeSourceUrl(bad)).toBeNull()
   })
 })
