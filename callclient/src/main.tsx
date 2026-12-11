@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { render } from "preact"
 import { App } from "./App"
 import { takePairCode } from "./lib/pairFragment"
