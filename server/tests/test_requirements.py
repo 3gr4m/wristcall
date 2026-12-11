@@ -68,15 +68,15 @@ def test_pip_itself_is_pinned_with_hashes():
 def test_install_paths_never_resolve_local_packages_from_an_index():
     """Every documented or CI pip command that installs the local packages keeps them off the index, and the
     third-party packages come from the hashed lock, wheels only."""
-    files = ["README.md", "CONTRIBUTING.md", "docker-compose.example.yml", ".github/workflows/ci.yml"]
+    files = ["README.md", "CONTRIBUTING.md", "common/README.md", "docker-compose.example.yml", ".github/workflows/ci.yml"]
     for name in files:
         text = (ROOT / name).read_text(encoding="utf-8").replace("\\\n", " ")
         for line in text.splitlines():
             if "pip install" not in line:
                 continue
-            if "requirements.lock" in line:
+            if re.search(r"requirements(-dev)?\.lock", line):
                 assert "--require-hashes" in line and "--only-binary :all:" in line, (name, line)
-            if re.search(r"\./(common|server)\b", line):
+            if re.search(r"\./(common|server|tools/refclient)\b", line):
                 assert "--no-deps" in line and "--no-index" in line, (name, line)
 
 

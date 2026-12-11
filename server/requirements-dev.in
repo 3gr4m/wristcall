@@ -9,3 +9,5 @@ respx>=0.23
 websockets>=15
 # hatchling's editable installs (-e ./common -e ./server, --no-build-isolation).
 editables>=0.5
+# The reference client's microphone (tools/refclient, the `mic` extra): its other dependencies are already here.
+sounddevice>=0.5
