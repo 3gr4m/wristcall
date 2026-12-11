@@ -16,11 +16,12 @@
 # Nothing runs as root but init-volumes, which only hands the volumes to their owners (no network, three
 # capabilities): the installers run as their own users, the server as uid 10001 with the venv read-only.
 
-x-image-python: &python python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+# The images are pinned by digest, each on its own `image:` line so Dependabot (docker-compose) updates them; the
+# three Python services use the same image, and CI runs the same two (server/tests/test_examples.py checks both).
 
 services:
   init-volumes:
-    image: *python
+    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
     user: "0:0"
     network_mode: none
     cap_drop: [ALL]
@@ -41,7 +42,7 @@ services:
         chmod 700 /data && chown 10001:10001 /data
 
   install-py:
-    image: *python
+    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
     depends_on:
       init-volumes: {condition: service_completed_successfully}
     user: "10002:10002"
@@ -73,7 +74,7 @@ services:
         /opt/venv/bin/pip install --no-index --no-deps --no-build-isolation --force-reinstall /tmp/common /tmp/server
 
   install-web:
-    image: node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+    image: node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
     depends_on:
       init-volumes: {condition: service_completed_successfully}
     user: "1000:1000"
@@ -90,7 +91,7 @@ services:
       - cp -r /src /tmp/web && cd /tmp/web && npm ci --ignore-scripts --no-audit --no-fund && npm run build -- --outDir /out --emptyOutDir
 
   server:
-    image: *python
+    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
     depends_on:
       install-py: {condition: service_completed_successfully}
       install-web: {condition: service_completed_successfully}
