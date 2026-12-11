@@ -1,0 +1,130 @@
+# wristcall server: install from this clone and run, with public base images only (nothing is built or published).
+#
+#   cp docker-compose.example.yml docker-compose.yml && cp wristcall.example.yaml wristcall.yaml   # then edit both
+#   docker compose up -d
+#   docker compose exec server /opt/venv/bin/wristcall pair --name "My watch"
+#
+# Needs Docker Engine 28 or later (older engines let hosts on the same network reach ports published on 127.0.0.1).
+# Never use network_mode: host. The port is published on 127.0.0.1 only: put tailscale serve or a reverse proxy with
+# TLS in front (see README.md). The host firewall (ufw) does not see ports Docker publishes.
+#
+# Updating: git fetch --tags && git checkout <release tag> && docker compose up -d --force-recreate.
+# --force-recreate matters: a plain `up -d` runs the installers again but leaves the running server on the old code.
+# install-py reinstalls the third-party packages when server/requirements.lock (or Python) changes and the two local
+# packages at every run (cheap).
+#
+# Nothing runs as root but init-volumes, which only hands the volumes to their owners (no network, three
+# capabilities): the installers run as their own users, the server as uid 10001 with the venv read-only.
+
+# The images are pinned by digest, each on its own `image:` line so Dependabot (docker-compose) updates them; the
+# three Python services use the same image, and CI runs the same two (server/tests/test_examples.py checks both).
+
+services:
+  init-volumes:
+    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    user: "0:0"
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - venv:/opt/venv
+      - webdist:/web
+      - npmcache:/npm
+      - data:/data
+    # chown -h: never follow a symlink (the venv's python links outside the volume).
+    command:
+      - sh
+      - -ec
+      - |
+        find /opt/venv ! -user 10002 -exec chown -h 10002:10002 {} +
+        find /web /npm ! -user 1000 -exec chown -h 1000:1000 {} +
+        chmod 700 /data && chown 10001:10001 /data
+
+  install-py:
+    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    depends_on:
+      init-volumes: {condition: service_completed_successfully}
+    user: "10002:10002"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Only the two packages are mounted: not wristcall.yaml (secrets) nor .git.
+    volumes:
+      - ./server:/src/server:ro
+      - ./common:/src/common:ro
+      - venv:/opt/venv
+    environment:
+      HOME: /tmp
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PIP_NO_CACHE_DIR: "1"
+    # Third-party packages (pip itself included) only from the hashed lock, wheels only; the local packages from the
+    # clone, never from an index (--no-deps, --no-build-isolation: their build backend comes from the lock too).
+    command:
+      - sh
+      - -ec
+      - |
+        mark=/opt/venv/.lock-$$( (cat /src/server/requirements.lock; python -VV) | sha256sum | cut -c1-16)
+        if [ ! -f "$$mark" ]; then
+          rm -rf /opt/venv/* /opt/venv/.lock-* 2>/dev/null || true
+          python -m venv /opt/venv
+          /opt/venv/bin/pip install --require-hashes --only-binary :all: -r /src/server/requirements.lock
+          touch "$$mark"
+        fi
+        cp -r /src/common /src/server /tmp/
+        /opt/venv/bin/pip install --no-index --no-deps --no-build-isolation --force-reinstall /tmp/common /tmp/server
+
+  install-web:
+    image: node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+    depends_on:
+      init-volumes: {condition: service_completed_successfully}
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./callclient:/src:ro
+      - webdist:/out
+      - npmcache:/home/node/.npm
+    # --ignore-scripts: no package runs code at install time.
+    command:
+      - sh
+      - -ec
+      - cp -r /src /tmp/web && cd /tmp/web && npm ci --ignore-scripts --no-audit --no-fund && npm run build -- --outDir /out --emptyOutDir
+
+  server:
+    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    depends_on:
+      install-py: {condition: service_completed_successfully}
+      install-web: {condition: service_completed_successfully}
+    command: [/opt/venv/bin/wristcall, serve, --host, 0.0.0.0, --web-dir, /web]
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]
+    pids_limit: 256
+    mem_limit: 2g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - venv:/opt/venv:ro
+      - webdist:/web:ro
+      - data:/data
+      - ./wristcall.yaml:/config/wristcall.yaml:ro
+    environment:
+      WRISTCALL_CONFIG: /config/wristcall.yaml
+      PYTHONDONTWRITEBYTECODE: "1"
+      # Secrets the config reads with ${VAR}; keep them in an .env file next to this one (git ignores .env).
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CHAT_MODEL: ${CHAT_MODEL:-gpt-4o-mini}
+    stop_grace_period: 120s
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, /opt/venv/bin/python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+
+volumes:
+  venv: {}
+  webdist: {}
+  npmcache: {}
+  data: {}

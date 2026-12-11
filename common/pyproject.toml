@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wristcall-common"
+version = "0.1.0"
+description = "Code shared by the wristcall server and the Wristcall Cloud: token audiences, ML-DSA for JOSE, OIDC verifier"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.13",
+  "httpx>=0.28",
+  "PyJWT[crypto]>=2.10",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "pytest-asyncio>=1.4", "respx>=0.23"]
+# ML-DSA signatures (RFC 9964): cryptography has them from 48.0, in its default wheels (OpenSSL 3.5+).
+pq = ["cryptography>=48"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wristcall_common"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = [
+  # test_oidc.py signs with a short HMAC key on purpose: the token must be rejected.
+  "ignore::jwt.warnings.InsecureKeyLengthWarning",
+]

@@ -1,0 +1,90 @@
+# wristcall server configuration. Copy to wristcall.yaml (git ignores it) and edit.
+# ${VAR} reads an environment variable (set it in the compose file or an .env file): keep secrets out of this file.
+# ${VAR} is expanded in this file only, never in anything a client sends or the web app saves.
+# `wristcall check` validates it.
+
+server:
+  host: 127.0.0.1          # the compose file runs `serve --host 0.0.0.0` inside the container, published on 127.0.0.1
+  port: 8080
+  # The exact URLs clients reach this server at (tailscale serve, a reverse proxy): https, or http only for localhost.
+  # The first one goes in the pairing QR code. Required with `cloud`.
+  public_urls: []
+  # - https://wristcall.example.com
+  # Web apps of another origin that may call the API from a browser (for example the Wristcall Cloud's web app).
+  cors_origins: []
+  # Behind a reverse proxy: the header with the client's address, believed only from these proxies (rate limits).
+  # client_ip_header: X-Forwarded-For
+  # trusted_proxies: [172.16.0.0/12]
+  data_dir: /data
+  # Where this server's source code is (AGPL-3.0, section 13): /v1/health returns it and the web app links to it.
+  # If you run a modified server for others, point it at your modified source.
+  source_url: https://github.com/3gr4m/wristcall
+
+access:
+  # Fixed tokens, by their SHA-256: `wristcall token new --name <who> [--admin]` prints a token and the line to add.
+  # Only admin tokens edit the server agents from the web app; keep the admin token off everyday devices.
+  tokens: []
+  # - {name: me, sha256: "<64 hex>", admin: true}
+  pairing: true            # `wristcall pair` codes; false turns pairing off
+  max_paired_tokens: 50
+
+# This server's registration in a Wristcall Cloud (the Cloud shows this block when you add the server there).
+# No secret: call tokens are checked against the Cloud's published keys. null stops accepting them.
+cloud: null
+# cloud: {issuer: "https://cloud.example.com", server_id: "srv_abcdefghijklmnop"}
+
+network:
+  # Private addresses callers' own agents may reach (everything else must be https and public). Each entry: an IP or
+  # CIDR with an optional port; `callers` lists who may use it (fixed:<name>, paired:<tk_id>, cloud:<sub>), and
+  # without it only fixed tokens may. Plain http is accepted only for these addresses.
+  allow_private: []
+  # - {target: "100.101.102.103:8787", callers: ["fixed:me"]}
+
+providers:
+  openai-stt:
+    type: openai_stt
+    base_url: https://api.openai.com/v1
+    api_key: ${OPENAI_API_KEY}
+    model: whisper-1
+  openai-chat:
+    type: openai_chat
+    base_url: https://api.openai.com/v1
+    api_key: ${OPENAI_API_KEY}
+    model: ${CHAT_MODEL}
+  openai-tts:
+    type: openai_tts
+    base_url: https://api.openai.com/v1
+    api_key: ${OPENAI_API_KEY}
+    model: tts-1
+    voice: alloy
+  # Fake providers: exercise a whole call without any API key.
+  demo-stt:
+    type: fake_stt
+    text: hello
+  demo-chat:
+    type: echo_chat
+  demo-tts:
+    type: tone_tts
+
+# Agents of this server: any authorized caller may call them by name; their endpoints and keys never leave the server.
+# Agents an admin saves from the web app live in data_dir/agents.json; an agent here with the same name wins.
+shared_agents:
+  demo:
+    display_name: Demo
+    icon: waveform
+    color: teal
+    spec:
+      language: en
+      stt: {provider: demo-stt}
+      action: {provider: demo-chat}
+      tts: {provider: demo-tts}
+
+limits:
+  inline_agents: true      # false: callers may only call the agents above
+  custom_endpoint_types: [openai_stt, openai_chat, openai_tts, webhook]
+  max_concurrent_calls: {conversation: 4, one_way: 4, reserved_for_fixed: 0}
+  per_caller: {concurrent_calls: 2, calls_per_hour: 60}
+  max_conversation_s: 3600
+  max_one_way_call_s: 1800
+  idle_s: 300
+  result_ttl_s: 900

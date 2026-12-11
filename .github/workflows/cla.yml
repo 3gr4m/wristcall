@@ -1,0 +1,33 @@
+name: cla
+
+# Every pull request carries the CLA statement of the template, ticked by its author (CLA.md, section 7).
+# `pull_request` (never `pull_request_target`): a fork's run gets no secrets and a read-only token. No checkout: the
+# job reads only the pull request's body, through an environment variable, never interpolated into the script.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: cla-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cla:
+    # Dependabot cannot agree to a CLA; the owner holds the rights already.
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'ggondim'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: CLA statement ticked
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s\n' "$BODY" | grep -qiE '^[[:space:]]*[-*][[:space:]]+\[x\][[:space:]]+I have read \[CLA\.md\]\([^)]*\) \(version 1\.0\) and I agree'; then
+            echo "CLA statement (version 1.0) ticked."
+          else
+            echo "::error::Tick the CLA statement of the pull request template (I have read CLA.md (version 1.0) and I agree ...). See CLA.md."
+            exit 1
+          fi
