@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wristcall"
-version = "1.0.0.dev0"
+version = "1.0.0"
 description = "wristcall server: voice calls to your agents, with pluggable speech providers"
 license = "AGPL-3.0-only"
 requires-python = ">=3.12"

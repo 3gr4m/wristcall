@@ -1,6 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 """wristcall: a voice call server for your agents."""
 
-__version__ = "1.0.0.dev0"
+__version__ = "1.0.0"
 
 # The shared library is installed from this repository's common/, never from a package index, so it is not a
 # dependency by name in pyproject.toml: say how to install it rather than fail somewhere deeper.

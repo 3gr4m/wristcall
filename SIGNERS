@@ -1,0 +1,10 @@
+# Keys allowed to sign wristcall release tags (git SSH signing; `allowed_signers` format, see ssh-keygen(1)).
+#
+# Verify a release from a clone:
+#   git config gpg.ssh.allowedSignersFile SIGNERS
+#   git verify-tag server-vX.Y.Z
+#
+# One line per key: <principal> namespaces="git" <key type> <public key> [comment]
+# The key's fingerprint is also published on https://wristcall.3gr.am (a second channel, outside this repository).
+#
+# coordinator fills the maintainer's signing key before the first tag

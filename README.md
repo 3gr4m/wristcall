@@ -27,7 +27,8 @@ clone.
 
 ```sh
 git clone https://github.com/3gr4m/wristcall.git && cd wristcall
-git checkout <latest release tag>          # run a reviewed release, not main; verify it: git verify-tag <tag> (SECURITY.md)
+git config gpg.ssh.allowedSignersFile SIGNERS && git verify-tag server-v1.0.0   # signed release (SECURITY.md)
+git checkout server-v1.0.0                 # or the latest server-v* tag: run a reviewed release, not main
 cp docker-compose.example.yml docker-compose.yml
 cp wristcall.example.yaml wristcall.yaml   # git ignores both copies
 (umask 077 && touch .env) && ${EDITOR:-vi} .env   # the secrets wristcall.yaml reads with ${VAR}, e.g. OPENAI_API_KEY=...
@@ -126,8 +127,14 @@ agents you keep in that browser, and, with an admin token, manage the server's a
 
 ## Reference client
 
+Its third-party packages (`websockets`, `httpx`, and `sounddevice` for the microphone) come from the hashed
+development lock, and the client itself from the clone, like the server. The microphone also needs the PortAudio
+library (bundled in the macOS wheel; on Linux, for example, `apt install libportaudio2`):
+
 ```sh
-python3 -m venv .venv && .venv/bin/pip install -e './tools/refclient[mic]'
+python3.12 -m venv .venv
+.venv/bin/pip install --require-hashes --only-binary :all: -r server/requirements-dev.lock
+.venv/bin/pip install --no-index --no-deps --no-build-isolation ./tools/refclient
 .venv/bin/wristcall-refclient pair --server https://wristcall.example.com --code K7M2Q-9XR4T
 .venv/bin/wristcall-refclient call --agent demo                 # a server agent, with the microphone
 .venv/bin/wristcall-refclient call --agent-file my-agent.json --wav note.wav
@@ -171,4 +178,15 @@ The server (`server/`) and the web call client (`callclient/`) are licensed unde
 License, version 3 ([LICENSE](LICENSE)): if you run a modified server for others over a network, you must offer them
 its source. The shared library (`common/`), the reference client (`tools/refclient/`) and the documentation (`docs/`)
 are licensed under the Apache License 2.0 (the `LICENSE` file in each of those directories), so other clients and
-services can use them freely. The bundled Silero VAD model is MIT (`server/src/wristcall/vad/SILERO_LICENSE`).
+services can use them freely. The bundled Silero VAD model is MIT (`server/src/wristcall/vad/SILERO_LICENSE`; version and SHA-256 in
+`SILERO_MODEL.md` next to it). The test speech sample is synthetic (macOS text-to-speech; see
+`server/tests/fixtures/README.md`).
+
+Copyright 2026 Gustavo Gondim and contributors. Contributions come in under the [CLA](CLA.md), which licenses them
+to Gustavo Gondim, the project's owner; contributors keep the copyright of their own work.
+
+### Source code of a running server
+
+The AGPL asks whoever runs a modified server for others to offer them its source. The server returns
+`server.source_url` in `GET /v1/health` (`"source"`), and the web app links to it ("Source code", at the bottom of
+the page). The default is this repository; if you run a modified server, point `source_url` at your modified source.

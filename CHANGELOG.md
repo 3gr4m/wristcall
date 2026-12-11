@@ -7,6 +7,8 @@ files.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
 First public version of the repository: the server 1.0 line, protocol version 2.
 
 ### Added
@@ -27,3 +29,8 @@ First public version of the repository: the server 1.0 line, protocol version 2.
 - Shared library `wristcall-common` (`common/`): protocol messages, the agent model, token audience, ML-DSA for JOSE,
   the OIDC/JWKS verifier and call token checks.
 - Reference client (`tools/refclient/`) for protocol 2.
+- Source code offer (AGPL-3.0, section 13): `server.source_url` (default: this repository) is returned by
+  `GET /v1/health` as `source`, and the web app links to it ("Source code").
+- Release signing: SSH-signed `server-v*` tags, verified with the keys in `SIGNERS`
+  (`git config gpg.ssh.allowedSignersFile SIGNERS`).
+- Contributor License Agreement (`CLA.md`, version 1.0), checked on each pull request by the `cla` CI job.

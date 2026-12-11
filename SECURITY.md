@@ -25,10 +25,14 @@ host or operator.
 
 ## Release signing
 
-Release tags are signed. Verify a tag before running it:
+Release tags are signed with an SSH key (git 2.34 or later). The keys allowed to sign are in [SIGNERS](SIGNERS), and
+the key's fingerprint is also on [wristcall.3gr.am](https://wristcall.3gr.am). Verify a tag before running it:
 
 ```sh
-git fetch --tags && git verify-tag server-vX.Y.Z
+git fetch --tags
+git config gpg.ssh.allowedSignersFile SIGNERS   # once per clone
+git verify-tag server-vX.Y.Z                     # "Good "git" signature ..." or it fails
 ```
 
-The maintainers' signing key is published here with the first release.
+`SIGNERS` comes with the clone, so check it once against the fingerprint on the site (`ssh-keygen -lf` on the key
+part of its line). A new key in `SIGNERS` is added by a commit signed with a key already there.
