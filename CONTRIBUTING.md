@@ -3,8 +3,9 @@
 Thanks for helping. Before you start:
 
 1. **Contributor License Agreement.** Every pull request needs the CLA statement of the pull request template, ticked
-   by its author ([CLA.md](CLA.md)). Pull requests without it are not merged. The CLA lets the maintainers ship your
-   contribution under the repository's licenses and others; you keep your copyright.
+   by its author ([CLA.md](CLA.md)); the `cla` CI check looks for it, and pull requests without it are not merged.
+   The CLA licenses your contribution to Gustavo Gondim, the project's owner, so he can ship it under the
+   repository's licenses and others; you keep your copyright and may use your contribution as you like.
 2. **Security issues** never go to public issues or pull requests: see [SECURITY.md](SECURITY.md).
 3. **Big changes** (protocol, config schema, new dependencies): open an issue first, so we agree on the direction.
 
@@ -41,4 +42,5 @@ Changing a dependency: edit `server/requirements.in` (or `requirements-dev.in`) 
 
 The server is released by a signed tag, `server-vX.Y.Z`, made with `git tag -s` on a commit of `main` whose CI
 passed, after the version in `server/pyproject.toml` and the changelog are updated. Operators run tags, not `main`,
-and check them with `git verify-tag` (the signing key is in [SECURITY.md](SECURITY.md)).
+and check them with `git verify-tag` against the keys in [SIGNERS](SIGNERS) (see [SECURITY.md](SECURITY.md)). A new
+signing key goes into `SIGNERS` in a commit signed by a key already there, and its fingerprint on the project site.
