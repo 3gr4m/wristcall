@@ -21,7 +21,7 @@
 
 services:
   init-volumes:
-    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    image: python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
     user: "0:0"
     network_mode: none
     cap_drop: [ALL]
@@ -42,7 +42,7 @@ services:
         chmod 700 /data && chown 10001:10001 /data
 
   install-py:
-    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    image: python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
     depends_on:
       init-volumes: {condition: service_completed_successfully}
     user: "10002:10002"
@@ -74,7 +74,7 @@ services:
         /opt/venv/bin/pip install --no-index --no-deps --no-build-isolation --force-reinstall /tmp/common /tmp/server
 
   install-web:
-    image: node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+    image: node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370
     depends_on:
       init-volumes: {condition: service_completed_successfully}
     user: "1000:1000"
@@ -91,7 +91,7 @@ services:
       - cp -r /src /tmp/web && cd /tmp/web && npm ci --ignore-scripts --no-audit --no-fund && npm run build -- --outDir /out --emptyOutDir
 
   server:
-    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    image: python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
     depends_on:
       install-py: {condition: service_completed_successfully}
       install-web: {condition: service_completed_successfully}
